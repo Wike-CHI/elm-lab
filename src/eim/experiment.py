@@ -25,10 +25,11 @@ class ExperimentRunner:
         self.environment = Environment(self.world)
         self.bus = MessageBus(config.condition, config.agent_ids)
         self.run_dir = Path("runs") / config.experiment_id / self.run_id
-        self.store = EventStore(self.run_dir / "events.jsonl")
+        self.store: EventStore | None = None
 
     def run(self) -> dict:
         self.run_dir.mkdir(parents=True, exist_ok=False)
+        self.store = EventStore(self.run_dir / "events.jsonl")
         manifest = {
             "manifest_schema_version": 1,
             "run_id": self.run_id,
