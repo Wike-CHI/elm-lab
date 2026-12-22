@@ -1,6 +1,8 @@
 import json
 import random
 from pathlib import Path
+from uuid import uuid4
+
 from .communication import MessageBus
 from .config import ExperimentConfig
 from .environment import Environment
@@ -12,6 +14,7 @@ from .storage import EventStore
 class ExperimentRunner:
     def __init__(self, config: ExperimentConfig, policy: AgentPolicy | None = None):
         self.config = config
+        self.run_id = str(uuid4())
         self.rng = random.Random(config.seed)
         self.policy = policy or DeterministicStubPolicy()
         self.agents = {
@@ -21,13 +24,22 @@ class ExperimentRunner:
         self.world = WorldState(**config.initial_resources)
         self.environment = Environment(self.world)
         self.bus = MessageBus(config.condition, config.agent_ids)
-        self.run_dir = Path("runs") / config.experiment_id
+        self.run_dir = Path("runs") / config.experiment_id / self.run_id
         self.store = EventStore(self.run_dir / "events.jsonl")
 
     def run(self) -> dict:
-        self.run_dir.mkdir(parents=True, exist_ok=True)
-        (self.run_dir / "config.json").write_text(
-            self.config.model_dump_json(indent=2), encoding="utf-8"
+        self.run_dir.mkdir(parents=True, exist_ok=False)
+        manifest = {
+            "manifest_schema_version": 1,
+            "run_id": self.run_id,
+            "experiment_id": self.config.experiment_id,
+            "config": self.config.model_dump(mode="json"),
+            "policy": self.policy.__class__.__name__,
+            "runtime_version": "0.1.0",
+        }
+        (self.run_dir / "manifest.json").write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True),
+            encoding="utf-8",
         )
         for round_number in range(1, self.config.rounds + 1):
             self.world.round_number = round_number
@@ -43,6 +55,7 @@ class ExperimentRunner:
                 agent.private_memory.extend(decision.memory_candidates)
                 self.store.append({
                     "event_type": "action_executed",
+                    "run_id": self.run_id,
                     "round": round_number,
                     "decision": decision.model_dump(mode="json"),
                     "result": result,
@@ -50,10 +63,12 @@ class ExperimentRunner:
                     "agent_energy": agent.energy,
                 })
         final_state = {
+            "run_id": self.run_id,
             "world": self.world.model_dump(mode="json"),
-            "agents": {k: v.model_dump(mode="json") for k, v in self.agents.items()},
+            "agents": {key: value.model_dump(mode="json") for key, value in self.agents.items()},
         }
         (self.run_dir / "final_state.json").write_text(
-            json.dumps(final_state, ensure_ascii=False, indent=2), encoding="utf-8"
+            json.dumps(final_state, ensure_ascii=False, indent=2, sort_keys=True),
+            encoding="utf-8",
         )
         return final_state
