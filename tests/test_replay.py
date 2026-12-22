@@ -53,7 +53,7 @@ def test_verify_run_rejects_corrupt_sequence(tmp_path, monkeypatch):
     records = [json.loads(line) for line in events_path.read_text().splitlines()]
     records[1]["sequence"] = 99
     events_path.write_text(
-        "".join(json.dumps(record) + "\\n" for record in records),
+        "".join(json.dumps(record) + "\n" for record in records),
         encoding="utf-8",
     )
 
