@@ -11,9 +11,9 @@ class EventStore:
 
     def __init__(self, path: str | Path):
         self.path = Path(path)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
         if self.path.exists() and self.path.stat().st_size:
             raise FileExistsError(f"Refusing to append to existing event log: {self.path}")
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         self.sequence = 0
 
     def append(self, event: dict[str, Any]) -> dict[str, Any]:
