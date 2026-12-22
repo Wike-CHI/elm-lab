@@ -1,0 +1,10 @@
+experiment_id: eim-baseline-001
+seed: 20261222
+rounds: 30
+condition: open
+agent_ids: [agent_alpha, agent_beta, agent_gamma, agent_delta]
+initial_resources:
+  energy: 100
+  knowledge: 20
+  materials: 40
+per_agent_energy: 20
